@@ -21,11 +21,13 @@
           pkgs = import nixpkgs { inherit system; };
           llvm = pkgs.llvmPackages;
           python = pkgs.python312;
+          # 使用 GCC 13（严格 < 14.3），避免 unstable 默认 GCC 15.x 引发 PROS 链接/运行异常
+          armToolchain = pkgs.gcc-arm-embedded-14;
 
           # 1. arm-none-eabi 专用 clangd 包装器
           clangd-arm = pkgs.writeShellScriptBin "clangd" ''
             unset CPATH CPLUS_INCLUDE_PATH C_INCLUDE_PATH
-            qd="${pkgs.gcc-arm-embedded}/bin/arm-none-eabi-*,**/arm-none-eabi-*"
+            qd="${armToolchain}/bin/arm-none-eabi-*,**/arm-none-eabi-*"
             args=()
             has_qd=0
             prev_is_qd=0
@@ -169,7 +171,7 @@
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              gcc-arm-embedded
+              armToolchain
               gnumake
               bear
               clangd-arm
