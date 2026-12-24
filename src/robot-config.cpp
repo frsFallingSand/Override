@@ -1,6 +1,6 @@
 #include "robot-config.h"
 
-pros::Motor Motor(14);
+pros::Motor motor(14);
 
-pros::Distance Distance(12);
-pros::Optical Optical(11);
+pros::Distance distance(12);
+pros::Optical optical(11);
