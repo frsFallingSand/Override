@@ -2,6 +2,7 @@
 #include "function.h"
 #include "liblvgl/llemu.h"
 #include "liblvgl/llemu.hpp"
+#include "pros/llemu.hpp"
 #include "pros/rtos.h"
 #include "pros/rtos.hpp"
 #include "robot-config.h"
@@ -9,7 +10,7 @@
 #include <string>
 
 volatile bool distance2motor_flag = false;
-volatile bool color2motor_flag = false;
+volatile bool guest_swtich_flag = false;
 
 pros::Task distance2motor([]() {
     int v = 0;
@@ -41,6 +42,11 @@ pros::Task color2motor([]() {
             pros::lcd::print(3, "sat:%.2f bri:%.2f prox:%d hue:%.2f", sat, bri,
                              prox, hue);
         }
+
+        if (guest_swtich_flag) {
+            auto g = optical.get_gesture();
+            pros::lcd::print(5, "%.d", g);
+        }
         // if (color2motor_flag) {
         //     v = calc_c2v();
         //     motor.move(v);
@@ -62,9 +68,14 @@ void on_left_button() {
 void on_center_button() {
     static bool pressed = false;
     pressed = !pressed;
-    tip_action(pressed, "color2motor", 2);
+    tip_action(pressed, "guest_swtich", 4);
 
-    color2motor_flag = pressed;
+    if (pressed)
+        optical.enable_gesture();
+    else
+        optical.disable_gesture();
+
+    guest_swtich_flag = pressed;
 }
 
 void initialize() {
