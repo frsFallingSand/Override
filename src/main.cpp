@@ -6,76 +6,92 @@
 #include "pros/rtos.h"
 #include "pros/rtos.hpp"
 #include "robot-config.h"
+#include <atomic>
 #include <cmath>
 #include <string>
 
-volatile bool distance2motor_flag = false;
-volatile bool guest_swtich_flag = false;
+std::atomic<bool> distance2motor_flag{false};
+std::atomic<bool> gesture_switch_flag{false};
 
-pros::Task distance2motor([]() {
-    int v = 0;
+void distance_control_task() {
     while (true) {
-        if (distance2motor_flag) {
-            v = calc_d2v();
-            motor.move(v);
+        if (distance2motor_flag.load()) {
+            motor.move(calc_d2v());
         } else {
             motor.move(0);
         }
         pros::delay(10);
     }
-});
+}
 
-pros::Task color2motor([]() {
-    int v = 0;
+void display_task() {
+    bool last_distance_enabled = false;
+    bool last_gesture_enabled = false;
+    bool gesture_mode = false;
+
     while (true) {
-        auto c = optical.get_rgb();
-        int prox = optical.get_proximity();
-        double sat = optical.get_saturation();
-        double bri = optical.get_brightness();
-        double hue = optical.get_hue();
-
-        if (prox == PROS_ERR || !std::isfinite(hue) || !std::isfinite(sat) ||
-            !std::isfinite(bri))
-            pros::c::lcd_print(2, "ERROR");
-        else {
-            pros::lcd::print(2, "R:%.2f G:%.2f B:%.2f", c.red, c.green, c.blue);
-            pros::lcd::print(3, "sat:%.2f bri:%.2f prox:%d hue:%.2f", sat, bri,
-                             prox, hue);
+        // 按钮回调只修改标志位，LCD 和光学传感器模式切换统一在这个任务里做
+        bool distance_enabled = distance2motor_flag.load();
+        if (distance_enabled != last_distance_enabled) {
+            tip_action(distance_enabled, "distance2motor", 1);
+            last_distance_enabled = distance_enabled;
         }
 
-        if (guest_swtich_flag) {
+        bool gesture_enabled = gesture_switch_flag.load();
+        if (gesture_enabled != last_gesture_enabled) {
+            if (gesture_enabled) {
+                optical.enable_gesture();
+            } else {
+                optical.disable_gesture();
+            }
+            gesture_mode = gesture_enabled;
+            tip_action(gesture_enabled, "guest_swtich", 4);
+
+            if (gesture_mode) {
+                pros::lcd::clear_line(2);
+                pros::lcd::clear_line(3);
+            } else {
+                pros::lcd::clear_line(5);
+            }
+
+            last_gesture_enabled = gesture_enabled;
+        }
+
+        if (gesture_mode) {
             auto g = optical.get_gesture();
-            pros::lcd::print(5, "%.d", g);
+            pros::lcd::print(5, "%d", static_cast<int>(g));
+        } else {
+            auto c = optical.get_rgb();
+            int prox = optical.get_proximity();
+            double sat = optical.get_saturation();
+            double bri = optical.get_brightness();
+            double hue = optical.get_hue();
+
+            if (prox == PROS_ERR || !std::isfinite(hue) ||
+                !std::isfinite(sat) || !std::isfinite(bri))
+                pros::c::lcd_print(2, "ERROR");
+            else {
+                pros::lcd::print(2, "R:%.2f G:%.2f B:%.2f", c.red, c.green,
+                                 c.blue);
+                pros::lcd::print(3, "sat:%.2f bri:%.2f prox:%d hue:%.2f", sat,
+                                 bri, prox, hue);
+            }
         }
-        // if (color2motor_flag) {
-        //     v = calc_c2v();
-        //     motor.move(v);
-        // } else {
-        //     motor.move(0);
-        // }
-        pros::delay(10);
+
+        pros::delay(50);
     }
-});
+}
 
 void on_left_button() {
     static bool pressed = false;
     pressed = !pressed;
-    tip_action(pressed, "distance2motor", 1);
-
-    distance2motor_flag = pressed;
+    distance2motor_flag.store(pressed);
 }
 
 void on_center_button() {
     static bool pressed = false;
     pressed = !pressed;
-    tip_action(pressed, "guest_swtich", 4);
-
-    if (pressed)
-        optical.enable_gesture();
-    else
-        optical.disable_gesture();
-
-    guest_swtich_flag = pressed;
+    gesture_switch_flag.store(pressed);
 }
 
 void initialize() {
@@ -87,7 +103,8 @@ void initialize() {
     optical.set_led_pwm(100);
     optical.set_integration_time(15);
 
-    // optical.enable_gesture();
+    pros::Task distance_task(distance_control_task);
+    pros::Task display_task_obj(display_task);
 }
 
 void disabled() {}
