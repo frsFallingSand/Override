@@ -13,7 +13,6 @@ void opcontrol() {
     ClawTaskCk = 0;
     Liftbusy = 0;
 
-    Auto_Skill();
     robotChassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
 
     // 开一个空的PickUpTask线程指针

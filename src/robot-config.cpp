@@ -1,8 +1,8 @@
 #include "robot-config.h"
 
-// 遥控器定义
+// 手柄
 pros::Controller Master(pros::E_CONTROLLER_MASTER);
-// 底盘端口
+// chassis
 std::vector<std::int8_t> R_ports = {11, 12, 13};
 std::vector<std::int8_t> L_ports = {-17, -18, -19};
 pros::MotorGroup L(L_ports, pros::MotorGears::blue, pros::MotorUnits::deg);
@@ -43,7 +43,7 @@ lemlib::Drivetrain
                11.8,                       // 轮距，inch
                lemlib::Omniwheel::NEW_325, // 轮子直径
                450, // 轮上的RPM，根据底盘的齿轮比以及电机组类型去求
-               2 // 水平漂移
+               2    // 水平漂移
     );
 
 /*
@@ -53,32 +53,27 @@ lemlib::Drivetrain
 lemlib::TrackingWheel
     horizontal_tracking_wheel(&horizontal_encoder,
                               lemlib::Omniwheel::NEW_2, // 行程轮的枚举类
-                              0 // 偏移量   前正后负inch
+                              0                         // 偏移量   前正后负inch
     );
 // 垂直行程轮
 lemlib::TrackingWheel
     vertical_tracking_wheel(&vertical_encoder,
                             lemlib::Omniwheel::NEW_2, // 行程轮的枚举类
-                            1.77 // 偏移量    左负右正
+                            1.77                      // 偏移量    左负右正
     );
 
 /*
 配置limlib的里程计
-如果都不安装里程计，全部传入空指针
-但是不会影响最后robotChassis中的函数调用
 */
-lemlib::OdomSensors odometer(&vertical_tracking_wheel, // 第一组垂直行程轮
-                             nullptr, // 第二组垂直行程轮，如果没有转入空指针
-                             &horizontal_tracking_wheel, // 第一组水平行程轮
-                             nullptr, // 第二组水平行程轮，如果没有转入空指针
-                             &imu);
+lemlib::OdomSensors odometer(&vertical_tracking_wheel, nullptr,
+                             &horizontal_tracking_wheel, nullptr, &imu);
 
 // 侧向PID控制器
-lemlib::ControllerSettings lateral_controller(10, // 10
-                                              0,  //
-                                              9,  //
-                                              3,  // 防饱和
-                                              1,  // 最小误差，单位为inch
+lemlib::ControllerSettings lateral_controller(10,  // 10
+                                              0,   //
+                                              9,   //
+                                              3,   // 防饱和
+                                              1,   // 最小误差，单位为inch
                                               100, // 最小的超时时间，单位为毫秒
                                               2,   // 最大误差，单位为inch
                                               500, // 最大的超时时间，单位为毫秒
@@ -92,9 +87,9 @@ lemlib::ControllerSettings angular_controller(1.8, //
                                               3,   // 防饱和
                                               1,   // 最小误差，单位为度
                                               100, // 最小的超时时间，单位为毫秒
-                                              3, // 最大误差，单位为度
-                                              0, // 最大的超时时间，单位为毫秒
-                                              0  // 最大加速度
+                                              3,   // 最大误差，单位为度
+                                              0,   // 最大的超时时间，单位为毫秒
+                                              0    // 最大加速度
 );
 
 // input curve for throttle input during driver control

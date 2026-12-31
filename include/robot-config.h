@@ -2,10 +2,9 @@
 #include "pros/distance.hpp"
 #include "pros/motor_group.hpp"
 
-// 遥控器定义
+// 手柄
 extern pros::Controller Master;
-// 底盘端口
-
+// chassis
 extern pros::MotorGroup L;
 extern pros::MotorGroup R;
 

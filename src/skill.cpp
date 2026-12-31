@@ -22,12 +22,10 @@ void Auto_Skill() {
 
     pros::Task posedisplay([] { DisPlayPose(); });
 
-    Claw_close();
-    pros::delay(2000);
-
     /*
     下压Toggle拨杆，放预装到联盟goal
     */
+
     ToggleCylinder.set_value(0);
     pros::delay(150);
     Lift.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
